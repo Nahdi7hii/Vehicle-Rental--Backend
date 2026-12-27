@@ -19,7 +19,7 @@ npx nodemon server.js
 npx newman run postman/Vehicle_Rental_Management_API.postman_collection.json -e postman/local.postman_environment.json
 ```
 
-The seed script does not use a built-in administrator password. To create an admin, set a unique `SEED_ADMIN_PASSWORD` of at least 12 characters for the seed process and optionally set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`. Otherwise, use an administrator account provisioned through your normal account-management process.
+The seed script does not use a built-in administrator password. To create an admin, set a unique `SEED_ADMIN_PASSWORD` of at least 16 characters for the seed process and optionally set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`. Otherwise, use an administrator account provisioned through your normal account-management process.
 
 ## 2. Test scenarios
 

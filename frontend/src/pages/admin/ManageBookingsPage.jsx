@@ -6,6 +6,7 @@ import StatusBadge from '../../components/StatusBadge';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
 import EmptyState from '../../components/EmptyState';
+import LoadError from '../../components/LoadError';
 import { capitalize, formatCurrency, formatDate, getErrorMessage } from '../../utils/format';
 
 // Mirrors the backend workflow: pending -> confirmed -> active -> completed
@@ -23,14 +24,22 @@ export default function ManageBookingsPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(() => {
     setLoading(true);
+    setLoadError('');
     bookingApi
       .list({ page, limit: 15, status: status || undefined })
       .then((res) => { setBookings(res.data); setPagination(res.pagination); })
-      .catch((error) => toast.error(getErrorMessage(error)))
+      .catch((error) => {
+        const message = getErrorMessage(error);
+        setBookings([]);
+        setPagination(null);
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
   }, [page, status]);
 
@@ -61,7 +70,7 @@ export default function ManageBookingsPage() {
           </select>
         )}
       />
-      {loading ? <Spinner /> : bookings.length === 0 ? <EmptyState title="No bookings found" /> : (
+      {loading ? <Spinner /> : loadError ? <LoadError message={loadError} onRetry={load} /> : bookings.length === 0 ? <EmptyState title="No bookings found" /> : (
         <div className="card overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">

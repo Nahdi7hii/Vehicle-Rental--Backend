@@ -17,12 +17,15 @@ export default function VehicleDetailsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let ignore = false;
     setLoading(true);
+    setError('');
     vehicleApi
       .get(id)
-      .then((res) => setVehicle(res.data))
-      .catch((err) => setError(getErrorMessage(err)))
-      .finally(() => setLoading(false));
+      .then((res) => { if (!ignore) setVehicle(res.data); })
+      .catch((err) => { if (!ignore) setError(getErrorMessage(err)); })
+      .finally(() => { if (!ignore) setLoading(false); });
+    return () => { ignore = true; };
   }, [id]);
 
   if (loading) return <Spinner fullPage />;

@@ -4,6 +4,7 @@ import { categoryApi, vehicleApi } from '../api/services';
 import VehicleCard from '../components/VehicleCard';
 import Pagination from '../components/Pagination';
 import EmptyState from '../components/EmptyState';
+import LoadError from '../components/LoadError';
 import { formatCurrency, getErrorMessage, isoDate } from '../utils/format';
 
 const INITIAL_FILTERS = {
@@ -358,10 +359,7 @@ export default function HomePage() {
             {Array.from({ length: 6 }, (_, index) => <VehicleSkeleton key={index} />)}
           </div>
         ) : loadError ? (
-          <EmptyState title="We couldn't load the fleet">
-            <p className="mb-3">{loadError}</p>
-            <button type="button" className="btn-secondary" onClick={() => setFleetReload((value) => value + 1)}>Try again</button>
-          </EmptyState>
+          <LoadError message={loadError} onRetry={() => setFleetReload((value) => value + 1)} />
         ) : vehicles.length === 0 ? (
           <EmptyState title="No vehicles match these filters">
             <p className="mb-3">Try widening your search or choosing different dates.</p>

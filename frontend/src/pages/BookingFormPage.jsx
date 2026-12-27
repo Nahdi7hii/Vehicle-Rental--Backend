@@ -23,14 +23,16 @@ export default function BookingFormPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    let ignore = false;
+    setLoading(true);
+    setLoadError('');
     vehicleApi
       .get(vehicleId)
-      .then((res) => setVehicle(res.data))
-      .catch((error) => {
-        setLoadError(getErrorMessage(error));
-      })
-      .finally(() => setLoading(false));
-  }, [vehicleId, navigate]);
+      .then((res) => { if (!ignore) setVehicle(res.data); })
+      .catch((error) => { if (!ignore) setLoadError(getErrorMessage(error)); })
+      .finally(() => { if (!ignore) setLoading(false); });
+    return () => { ignore = true; };
+  }, [vehicleId]);
 
   // Live availability + server-calculated price whenever the dates change.
   useEffect(() => {

@@ -4,6 +4,7 @@ import { categoryApi } from '../../api/services';
 import Spinner from '../../components/Spinner';
 import PageHeader from '../../components/PageHeader';
 import EmptyState from '../../components/EmptyState';
+import LoadError from '../../components/LoadError';
 import { Input, TextArea } from '../../components/FormField';
 import { getErrorMessage } from '../../utils/format';
 
@@ -12,6 +13,7 @@ const EMPTY = { name: '', description: '' };
 export default function ManageCategoriesPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
@@ -19,10 +21,16 @@ export default function ManageCategoriesPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setLoadError('');
     categoryApi
       .list()
       .then((res) => setCategories(res.data))
-      .catch((err) => toast.error(getErrorMessage(err)))
+      .catch((err) => {
+        const message = getErrorMessage(err);
+        setCategories([]);
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -73,7 +81,7 @@ export default function ManageCategoriesPage() {
         </form>
 
         <div className="lg:col-span-2">
-          {loading ? <Spinner /> : categories.length === 0 ? <EmptyState title="No categories yet" /> : (
+          {loading ? <Spinner /> : loadError ? <LoadError message={loadError} onRetry={load} /> : categories.length === 0 ? <EmptyState title="No categories yet" /> : (
             <div className="card divide-y divide-slate-100">
               {categories.map((c) => (
                 <div key={c._id} className="flex items-center justify-between gap-4 p-4">

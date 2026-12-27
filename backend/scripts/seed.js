@@ -131,7 +131,7 @@ async function seed() {
   let admin = await User.findOne({ email: adminEmail });
   if (!admin) {
     const adminPassword = process.env.SEED_ADMIN_PASSWORD || '';
-    if (adminPassword.length >= 12 && !/replace_with|change_me|placeholder/i.test(adminPassword)) {
+    if (adminPassword.length >= 16 && !/replace_with|change_me|placeholder/i.test(adminPassword)) {
       await User.create({
         name: process.env.SEED_ADMIN_NAME || 'System Admin',
         email: adminEmail,
@@ -140,7 +140,7 @@ async function seed() {
       });
       console.log('Configured admin account created.');
     } else {
-      console.log('Admin account skipped; set a unique SEED_ADMIN_PASSWORD (12+ characters) to create one.');
+      console.log('Admin account skipped; set a unique SEED_ADMIN_PASSWORD (16+ characters) to create one.');
     }
   } else {
     console.log('Configured admin account already exists; no changes made.');

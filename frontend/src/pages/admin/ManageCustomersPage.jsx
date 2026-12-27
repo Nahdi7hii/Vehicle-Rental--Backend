@@ -5,6 +5,7 @@ import Spinner from '../../components/Spinner';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
 import EmptyState from '../../components/EmptyState';
+import LoadError from '../../components/LoadError';
 import Modal from '../../components/Modal';
 import { Input } from '../../components/FormField';
 import { formatDate, getErrorMessage } from '../../utils/format';
@@ -15,16 +16,24 @@ export default function ManageCustomersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '' });
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
+    setLoadError('');
     customerApi
       .list({ page, limit: 15, search: search || undefined })
       .then((res) => { setCustomers(res.data); setPagination(res.pagination); })
-      .catch((error) => toast.error(getErrorMessage(error)))
+      .catch((error) => {
+        const message = getErrorMessage(error);
+        setCustomers([]);
+        setPagination(null);
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
   }, [page, search]);
 
@@ -66,9 +75,9 @@ export default function ManageCustomersPage() {
     <div>
       <PageHeader
         title="Customer management"
-        action={<input className="input w-64" placeholder="Search name, email, phone" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} />}
+        action={<input className="input w-64" placeholder="Search name, email, phone" aria-label="Search customers" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} />}
       />
-      {loading ? <Spinner /> : customers.length === 0 ? <EmptyState title="No customers found" /> : (
+      {loading ? <Spinner /> : loadError ? <LoadError message={loadError} onRetry={load} /> : customers.length === 0 ? <EmptyState title="No customers found" /> : (
         <div className="card overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">

@@ -521,7 +521,7 @@ Files: `postman/Vehicle_Rental_Management_API.postman_collection.json` and `post
 | `customerId`, `categoryId`, `vehicleId`, `bookingId`, `secondBookingId`, `paymentId` | empty | test scripts |
 | `bookingStartDate`, `overlapStartDate`, ... | computed | collection pre-request script (dates relative to today) |
 
-**Run order:** the folders are already in the right order. Start the unified server from the repository root, then run `npm run seed` if you need demo inventory. To provision an administrator through the seed script, provide a unique `SEED_ADMIN_PASSWORD` (12+ characters) as a temporary process environment variable; optional `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME` values are also supported. No administrator password is stored in the templates.
+**Run order:** the folders are already in the right order. Start the unified server from the repository root, then run `npm run seed` if you need demo inventory. To provision an administrator through the seed script, provide a unique `SEED_ADMIN_PASSWORD` (16+ characters) as a temporary process environment variable; optional `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME` values are also supported. No administrator password is stored in the templates.
 - Postman: **Run collection** (Collection Runner) → Run, or
 - CLI: `npx newman run postman/Vehicle_Rental_Management_API.postman_collection.json -e postman/local.postman_environment.json`
 

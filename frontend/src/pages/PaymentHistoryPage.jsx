@@ -5,26 +5,39 @@ import Spinner from '../components/Spinner';
 import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
+import LoadError from '../components/LoadError';
 import { capitalize, formatCurrency, formatDate, formatDateTime, getErrorMessage } from '../utils/format';
 
 export default function PaymentHistoryPage() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true);
+    setLoadError('');
     paymentApi
       .mine()
       .then((res) => setPayments(res.data))
-      .catch((error) => toast.error(getErrorMessage(error)))
+      .catch((error) => {
+        const message = getErrorMessage(error);
+        setPayments([]);
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
-  }, []);
+  };
+
+  useEffect(load, []);
 
   if (loading) return <Spinner />;
 
   return (
     <div>
       <PageHeader title="Payment history" subtitle="Simulated payments for your bookings." />
-      {payments.length === 0 ? (
+      {loadError ? (
+        <LoadError message={loadError} onRetry={load} />
+      ) : payments.length === 0 ? (
         <EmptyState title="No payments yet">Submit a payment from the My Bookings page.</EmptyState>
       ) : (
         <div className="card overflow-x-auto">

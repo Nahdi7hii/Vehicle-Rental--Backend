@@ -4,26 +4,34 @@ import { dashboardApi } from '../../api/services';
 import Spinner from '../../components/Spinner';
 import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
+import LoadError from '../../components/LoadError';
 import PageHeader from '../../components/PageHeader';
 import { formatCurrency, formatDate, getErrorMessage } from '../../utils/format';
 
 export default function DashboardPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const load = () => {
     setLoading(true);
+    setLoadError('');
     dashboardApi
       .stats()
       .then((res) => setStats(res.data))
-      .catch((error) => toast.error(getErrorMessage(error)))
+      .catch((error) => {
+        const message = getErrorMessage(error);
+        setStats(null);
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
   };
 
   useEffect(load, []);
 
   if (loading && !stats) return <Spinner fullPage label="Loading statistics..." />;
-  if (!stats) return null;
+  if (!stats) return <LoadError message={loadError} onRetry={load} />;
 
   const { vehicles, customers, bookings, revenue, recentBookings, mostRentedVehicles } = stats;
 
@@ -55,7 +63,7 @@ export default function DashboardPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card p-4">
+        <section className="card overflow-x-auto p-4">
           <h2 className="mb-3 font-semibold">Recent bookings</h2>
           {recentBookings.length === 0 ? <p className="text-sm text-slate-500">No bookings yet.</p> : (
             <ul className="divide-y divide-slate-100">
