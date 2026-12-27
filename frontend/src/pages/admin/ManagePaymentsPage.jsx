@@ -6,6 +6,7 @@ import StatusBadge from '../../components/StatusBadge';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
 import EmptyState from '../../components/EmptyState';
+import LoadError from '../../components/LoadError';
 import { capitalize, formatCurrency, formatDateTime, getErrorMessage } from '../../utils/format';
 
 const NEXT_ACTIONS = {
@@ -21,14 +22,22 @@ export default function ManagePaymentsPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(() => {
     setLoading(true);
+    setLoadError('');
     paymentApi
       .list({ page, limit: 15, status: status || undefined })
       .then((res) => { setPayments(res.data); setPagination(res.pagination); })
-      .catch((error) => toast.error(getErrorMessage(error)))
+      .catch((error) => {
+        const message = getErrorMessage(error);
+        setPayments([]);
+        setPagination(null);
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
   }, [page, status]);
 
@@ -59,7 +68,7 @@ export default function ManagePaymentsPage() {
           </select>
         )}
       />
-      {loading ? <Spinner /> : payments.length === 0 ? <EmptyState title="No payments found" /> : (
+      {loading ? <Spinner /> : loadError ? <LoadError message={loadError} onRetry={load} /> : payments.length === 0 ? <EmptyState title="No payments found" /> : (
         <div className="card overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">

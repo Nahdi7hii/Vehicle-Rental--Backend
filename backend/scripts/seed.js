@@ -1,5 +1,5 @@
 /**
- * Seeds the database with an admin account, the default categories and a few vehicles.
+ * Seeds default categories and vehicles, and optionally an explicitly configured admin.
  *   npm run seed        -> safe to run many times (only inserts what is missing)
  *   npm run seed:reset  -> DELETES all data first, then seeds
  */
@@ -43,18 +43,27 @@ async function seed() {
   // Build indexes (unique constraints) before inserting.
   await Promise.all([User.syncIndexes(), Category.syncIndexes(), Vehicle.syncIndexes(), Booking.syncIndexes(), Payment.syncIndexes()]);
 
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@rental.com').toLowerCase();
-  let admin = await User.findOne({ email: adminEmail });
-  if (!admin) {
-    admin = await User.create({
-      name: process.env.SEED_ADMIN_NAME || 'System Admin',
-      email: adminEmail,
-      password: process.env.SEED_ADMIN_PASSWORD || 'Admin@123',
-      role: 'admin',
-    });
-    console.log(`Admin created: ${adminEmail}`);
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (adminPassword) {
+    if (adminPassword.length < 16) {
+      throw new Error('SEED_ADMIN_PASSWORD must be at least 16 characters');
+    }
+
+    const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@rental.com').toLowerCase();
+    const admin = await User.findOne({ email: adminEmail });
+    if (!admin) {
+      await User.create({
+        name: process.env.SEED_ADMIN_NAME || 'System Admin',
+        email: adminEmail,
+        password: adminPassword,
+        role: 'admin',
+      });
+      console.log(`Admin created: ${adminEmail}`);
+    } else {
+      console.log(`Admin already exists: ${adminEmail}`);
+    }
   } else {
-    console.log(`Admin already exists: ${adminEmail}`);
+    console.log('Admin account skipped; set SEED_ADMIN_PASSWORD to create one');
   }
 
   const categoryIds = {};

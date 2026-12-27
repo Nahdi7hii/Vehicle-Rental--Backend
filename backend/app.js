@@ -5,6 +5,8 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const mongoSanitize = require('express-mongo-sanitize');
 const mongoose = require('mongoose');
+const fs = require('fs');
+const path = require('path');
 
 const { config } = require('./config/env');
 const { apiLimiter } = require('./middleware/rateLimiter');
@@ -53,6 +55,19 @@ app.use('/api/customers', customerRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+
+app.use('/api', notFound);
+
+const frontendDistPath = path.resolve(__dirname, '..', 'frontend', 'dist');
+const frontendIndexPath = path.join(frontendDistPath, 'index.html');
+app.use(express.static(frontendDistPath));
+app.get('*', (req, res, next) => {
+  if (path.extname(req.path)) return next();
+  if (!fs.existsSync(frontendIndexPath)) return next();
+  return res.sendFile(frontendIndexPath, (error) => {
+    if (error) next(error);
+  });
+});
 
 app.use(notFound);
 app.use(errorHandler);

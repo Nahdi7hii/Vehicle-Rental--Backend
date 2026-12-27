@@ -7,6 +7,7 @@ import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
 import Modal from '../../components/Modal';
 import EmptyState from '../../components/EmptyState';
+import LoadError from '../../components/LoadError';
 import { Input, Select, TextArea } from '../../components/FormField';
 import { capitalize, formatCurrency, getErrorMessage } from '../../utils/format';
 
@@ -23,6 +24,8 @@ export default function ManageVehiclesPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [categoryError, setCategoryError] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -31,15 +34,29 @@ export default function ManageVehiclesPage() {
 
   const load = useCallback(() => {
     setLoading(true);
+    setLoadError('');
     vehicleApi
       .list({ page, limit: 10, search: search || undefined })
       .then((res) => { setVehicles(res.data); setPagination(res.pagination); })
-      .catch((error) => toast.error(getErrorMessage(error)))
+      .catch((error) => {
+        const message = getErrorMessage(error);
+        setVehicles([]);
+        setPagination(null);
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
   }, [page, search]);
 
   useEffect(load, [load]);
-  useEffect(() => { categoryApi.list().then((res) => setCategories(res.data)).catch(() => {}); }, []);
+  const loadCategories = useCallback(() => {
+    setCategoryError('');
+    categoryApi
+      .list()
+      .then((res) => setCategories(res.data))
+      .catch((error) => setCategoryError(getErrorMessage(error)));
+  }, []);
+  useEffect(() => { loadCategories(); }, [loadCategories]);
 
   const openCreate = () => {
     setEditing(null);
@@ -118,15 +135,26 @@ export default function ManageVehiclesPage() {
         title="Vehicle management"
         action={(
           <div className="flex gap-2">
-            <input className="input w-56" placeholder="Search..." value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} />
-            <button type="button" className="btn-primary" onClick={openCreate} disabled={categories.length === 0} title={categories.length === 0 ? 'Create a category first' : ''}>
+            <input className="input w-56" placeholder="Search..." aria-label="Search vehicles" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} />
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={openCreate}
+              disabled={categories.length === 0 || Boolean(categoryError)}
+              title={categoryError || (categories.length === 0 ? 'Create a category first' : '')}
+            >
               Add vehicle
             </button>
           </div>
         )}
       />
 
-      {loading ? <Spinner /> : vehicles.length === 0 ? <EmptyState title="No vehicles found" /> : (
+      {categoryError && (
+        <p className="mb-4 text-sm text-red-700" role="alert">
+          Categories could not be loaded. <button type="button" className="font-semibold underline" onClick={loadCategories}>Retry</button>
+        </p>
+      )}
+      {loading ? <Spinner /> : loadError ? <LoadError message={loadError} onRetry={load} /> : vehicles.length === 0 ? <EmptyState title="No vehicles found" /> : (
         <div className="card overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">

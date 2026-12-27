@@ -37,11 +37,20 @@ export default function Navbar() {
           <img src="/car.svg" alt="" className="h-7 w-7" /> RentWheels
         </Link>
 
-        <button type="button" className="btn-secondary btn-sm md:hidden" onClick={() => setOpen((v) => !v)}>
+        <button
+          type="button"
+          className="btn-secondary btn-sm md:hidden"
+          aria-expanded={open}
+          aria-controls="primary-navigation"
+          onClick={() => setOpen((v) => !v)}
+        >
           Menu
         </button>
 
-        <nav className={`${open ? 'flex' : 'hidden'} absolute left-0 right-0 top-full flex-col gap-1 border-b border-slate-200 bg-white p-3 md:static md:flex md:flex-row md:items-center md:border-0 md:p-0`}>
+        <nav
+          id="primary-navigation"
+          className={`${open ? 'flex' : 'hidden'} absolute left-0 right-0 top-full flex-col gap-1 border-b border-slate-200 bg-white p-3 md:static md:flex md:flex-row md:items-center md:border-0 md:p-0`}
+        >
           {links.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={linkClass} onClick={() => setOpen(false)}>
               {link.label}

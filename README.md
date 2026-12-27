@@ -87,6 +87,8 @@ Errors from anywhere (thrown `ApiError`, Mongoose validation, duplicate keys, in
 ├── .gitignore
 ├── README.md
 ├── TEST_PLAN.md
+├── server.js                  unified API + built frontend entry point
+├── nodemon.json               watches backend only; ignores frontend build output
 ├── postman/
 │   └── Vehicle_Rental_Management_API.postman_collection.json
 ├── backend/
@@ -118,7 +120,7 @@ Errors from anywhere (thrown `ApiError`, Mongoose validation, duplicate keys, in
 │   ├── scripts/seed.js           admin + categories + sample vehicles
 │   └── tests/                    automated API tests (in-memory MongoDB)
 └── frontend/
-    ├── .env.example              VITE_API_URL
+    ├── .env.example              optional API base URL override
     ├── index.html, vite.config.js, package.json
     └── src/
         ├── api/axios.js          one Axios instance (base URL + JWT interceptor)
@@ -158,28 +160,24 @@ cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
 `backend/.env` (never commit it; `.gitignore` already excludes `.env`):
 
 ```env
-PORT=5000
+PORT=3000
 NODE_ENV=development
 MONGO_URI=mongodb://127.0.0.1:27017/vehicle_rental
 JWT_SECRET=your_super_secret_key_change_me
 JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
 AUTH_RATE_LIMIT_MAX=20
-SEED_ADMIN_NAME=System Admin
-SEED_ADMIN_EMAIL=admin@rental.com
-SEED_ADMIN_PASSWORD=Admin@123
 ```
 
 | Variable | Required | Description |
 |---|---|---|
-| `PORT` | no (5000) | HTTP port |
+| `PORT` | no (3000) | HTTP port |
 | `NODE_ENV` | no (development) | `development`, `production` or `test` |
 | `MONGO_URI` | **yes** | MongoDB connection string |
 | `JWT_SECRET` | **yes** | Secret used to sign tokens. At least 16 characters; in production at least 32 and not the example value |
 | `JWT_EXPIRES_IN` | no (7d) | Token lifetime |
 | `CLIENT_URL` | no | Allowed CORS origin(s), separated by commas |
 | `AUTH_RATE_LIMIT_MAX` | no (20) | Login/register attempts allowed per IP every 15 minutes |
-| `SEED_ADMIN_*` | no | Admin account created by `npm run seed` |
 
 Generate a strong secret:
 
@@ -192,7 +190,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 `frontend/.env`:
 
 ```env
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=/api
 ```
 
 ## 7. MongoDB configuration
@@ -255,31 +253,30 @@ MONGO_URI=mongodb://127.0.0.1:27017/vehicle_rental?replicaSet=rs0
 MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/vehicle_rental?retryWrites=true&w=majority
 ```
 
-## 8. Running the backend
+## 8. Running the application
 
 ```bash
-cd backend
-npm run seed      # creates the admin, 6 categories and 8 sample vehicles (safe to re-run)
-npm run dev       # development with auto-restart (nodemon)
-# or
-npm start         # plain node
+npm --prefix frontend run build
+npx nodemon server.js
 ```
 
-The API runs at `http://localhost:5000/api`. Check that it is up:
+Run the command from the repository root. The unified server serves the API and `frontend/dist` on port 3000. `backend/server.js` uses the same port configuration and app. The root `nodemon.json` ignores `frontend/dist` so rebuilding the frontend does not trigger a restart loop.
+
+The API runs at `http://localhost:3000/api`. Check that it is up:
 
 ```bash
-curl http://localhost:5000/api/health
+curl http://localhost:3000/api/health
 ```
 
 Other scripts:
 
 | Command | What it does |
 |---|---|
-| `npm run seed` | Inserts only what is missing (admin, categories, vehicles) |
+| `npm run seed` | Inserts only what is missing (categories, vehicles, and an admin only when `SEED_ADMIN_PASSWORD` is set) |
 | `npm run seed:reset` | **Deletes all data**, then seeds again |
 | `npm test` | Runs the automated API tests on a temporary in-memory MongoDB |
 
-**Default admin:** `admin@rental.com` / `Admin@123`. You can change these with `SEED_ADMIN_*` before seeding. Change the password after your first login.
+To create an admin while seeding, set `SEED_ADMIN_PASSWORD` to a strong value of at least 16 characters and optionally set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`. The seed script does not use a built-in password.
 
 ## 9. Running the frontend
 
@@ -418,7 +415,7 @@ pending ──► confirmed ──► active ──► completed
 
 ## 13. API reference
 
-Base URL: `http://localhost:5000/api`
+Base URL: `http://localhost:3000/api`
 
 **Response format**
 
@@ -555,7 +552,7 @@ File: `postman/Vehicle_Rental_Management_API.postman_collection.json`
 
 | Variable | Default | Set by |
 |---|---|---|
-| `baseUrl` | `http://localhost:5000/api` | you |
+| `baseUrl` | `http://localhost:3000/api` | you |
 | `adminEmail` / `adminPassword` | `admin@rental.com` / `Admin@123` | you (must match the seeded admin) |
 | `token`, `adminToken`, `customerToken`, `otherCustomerToken` | empty | login/register test scripts |
 | `customerId`, `categoryId`, `vehicleId`, `bookingId`, `secondBookingId`, `paymentId` | empty | test scripts |

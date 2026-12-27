@@ -301,9 +301,12 @@ describe('Vehicle Rental API (replica set, transactions)', () => {
     assert.equal(res.status, 400);
   });
 
-  it('returns 404 for unknown routes and 400 for invalid ids', async () => {
+  it('returns 404 for unknown routes and missing assets and 400 for invalid ids', async () => {
     const r1 = await api().get('/api/nothing');
     assert.equal(r1.status, 404);
+    const asset = await api().get('/vehicles/not-a-real-asset.svg');
+    assert.equal(asset.status, 404);
+    assert.equal(asset.type, 'application/json');
     const r2 = await api().get('/api/vehicles/not-an-id');
     assert.equal(r2.status, 400);
   });

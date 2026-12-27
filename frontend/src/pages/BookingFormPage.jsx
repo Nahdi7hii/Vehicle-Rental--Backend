@@ -34,7 +34,10 @@ export default function BookingFormPage() {
   // Live availability + server-calculated price whenever the dates change.
   useEffect(() => {
     setAvailability(null);
-    if (!form.startDate || !form.endDate || form.startDate >= form.endDate) return undefined;
+    if (!form.startDate || !form.endDate || form.startDate >= form.endDate) {
+      setChecking(false);
+      return undefined;
+    }
     let ignore = false;
     setChecking(true);
     const timer = setTimeout(() => {

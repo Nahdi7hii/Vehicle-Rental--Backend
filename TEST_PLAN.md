@@ -12,9 +12,10 @@ This plan covers the most important backend behaviour. Each scenario is checked 
 # Automated tests (no MongoDB install needed)
 cd backend && npm test
 
-# Manual / Postman testing
-cd backend && npm run seed:reset && npm run dev     # terminal 1
-cd frontend && npm run dev                          # terminal 2
+# Manual / Postman testing (from the repository root)
+npm --prefix frontend run build
+npx nodemon server.js
+# In a second terminal:
 npx newman run postman/Vehicle_Rental_Management_API.postman_collection.json   # optional, from project root
 ```
 

@@ -1,0 +1,12 @@
+{
+  "watch": ["server.js", "backend"],
+  "ext": "js",
+  "ignore": [
+    "frontend/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    ".git/**"
+  ],
+  "delay": "300"
+}

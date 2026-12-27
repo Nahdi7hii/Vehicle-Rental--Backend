@@ -7,6 +7,7 @@ import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';
+import LoadError from '../components/LoadError';
 import { capitalize, formatCurrency, formatDate, getErrorMessage, isoDate } from '../utils/format';
 
 const PAYMENT_METHODS = ['cash', 'card', 'mobile_banking'];
@@ -15,16 +16,23 @@ export default function MyBookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [payBooking, setPayBooking] = useState(null);
   const [method, setMethod] = useState('card');
 
   const load = useCallback(() => {
     setLoading(true);
+    setLoadError('');
     bookingApi
       .mine(statusFilter ? { status: statusFilter } : undefined)
       .then((res) => setBookings(res.data))
-      .catch((error) => toast.error(getErrorMessage(error)))
+      .catch((error) => {
+        const message = getErrorMessage(error);
+        setBookings([]);
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
   }, [statusFilter]);
 
@@ -76,6 +84,8 @@ export default function MyBookingsPage() {
 
       {loading ? (
         <Spinner />
+      ) : loadError ? (
+        <LoadError message={loadError} onRetry={load} />
       ) : bookings.length === 0 ? (
         <EmptyState title="No bookings yet"><Link to="/" className="text-blue-600">Browse vehicles</Link></EmptyState>
       ) : (
