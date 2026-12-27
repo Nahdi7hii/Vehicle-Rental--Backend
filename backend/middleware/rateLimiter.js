@@ -1,6 +1,4 @@
 const rateLimit = require('express-rate-limit');
-const { config } = require('../config/env');
-
 const limitHandler = (req, res) => {
   res.status(429).json({ success: false, message: 'Too many requests, please try again later' });
 };
@@ -8,7 +6,7 @@ const limitHandler = (req, res) => {
 // Strict limiter for login/register (brute-force protection).
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: config.authRateLimitMax,
+  limit: 20,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   handler: limitHandler,

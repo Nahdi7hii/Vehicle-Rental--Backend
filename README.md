@@ -14,9 +14,9 @@ A full-stack vehicle rental platform, built mainly as a backend project. It has 
 4. [Folder structure](#4-folder-structure)
 5. [Installation](#5-installation)
 6. [Environment variables](#6-environment-variables)
-7. [MongoDB configuration (and the replica set)](#7-mongodb-configuration)
-8. [Running the backend](#8-running-the-backend)
-9. [Running the frontend](#9-running-the-frontend)
+7. [Running the application](#7-running-the-application)
+8. [MongoDB configuration (and the replica set)](#8-mongodb-configuration)
+9. [Frontend routes](#9-frontend-routes)
 10. [Database models](#10-database-models)
 11. [Authentication and roles](#11-authentication-and-roles)
 12. [Business rules](#12-business-rules)
@@ -87,10 +87,14 @@ Errors from anywhere (thrown `ApiError`, Mongoose validation, duplicate keys, in
 ├── .gitignore
 ├── README.md
 ├── TEST_PLAN.md
+├── server.js                    unified frontend/API server on port 3000
+├── package.json                 root scripts and workspaces
+├── .env.example                 root-first environment template
 ├── postman/
-│   └── Vehicle_Rental_Management_API.postman_collection.json
+│   ├── Vehicle_Rental_Management_API.postman_collection.json
+│   └── local.postman_environment.json
 ├── backend/
-│   ├── .env.example              copy to .env
+│   ├── .env.example              legacy fallback template
 │   ├── package.json
 │   ├── server.js                 validates env, connects DB, starts HTTP server
 │   ├── app.js                    Express app (security middleware + routes)
@@ -118,7 +122,6 @@ Errors from anywhere (thrown `ApiError`, Mongoose validation, duplicate keys, in
 │   ├── scripts/seed.js           admin + categories + sample vehicles
 │   └── tests/                    automated API tests (in-memory MongoDB)
 └── frontend/
-    ├── .env.example              VITE_API_URL
     ├── index.html, vite.config.js, package.json
     └── src/
         ├── api/axios.js          one Axios instance (base URL + JWT interceptor)
@@ -138,64 +141,54 @@ Errors from anywhere (thrown `ApiError`, Mongoose validation, duplicate keys, in
 - MongoDB **6.0+** (Community Server, Docker or MongoDB Atlas)
 - Git, and Postman (optional)
 
-```bash
-git clone <your-repo-url> vehicle-rental
-cd vehicle-rental
+From the repository root, install the workspaces and create the single primary environment file:
 
-# Backend
-cd backend
+```powershell
 npm install
-cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
-
-# Frontend
-cd ../frontend
-npm install
-cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+Copy-Item .env.example .env
 ```
 
 ## 6. Environment variables
 
-`backend/.env` (never commit it; `.gitignore` already excludes `.env`):
+The repository-root `.env` is the primary configuration file. `backend/.env` is used only when the root `.env` is absent, so keep one active file. Both are ignored by Git.
 
-```env
-PORT=5000
-NODE_ENV=development
-MONGO_URI=mongodb://127.0.0.1:27017/vehicle_rental
-JWT_SECRET=your_super_secret_key_change_me
-JWT_EXPIRES_IN=7d
-CLIENT_URL=http://localhost:5173
-AUTH_RATE_LIMIT_MAX=20
-SEED_ADMIN_NAME=System Admin
-SEED_ADMIN_EMAIL=admin@rental.com
-SEED_ADMIN_PASSWORD=Admin@123
-```
+Copy the safe `.env.example` and replace its placeholders. For Atlas, URL-encode special characters in the database user's password.
 
 | Variable | Required | Description |
 |---|---|---|
-| `PORT` | no (5000) | HTTP port |
-| `NODE_ENV` | no (development) | `development`, `production` or `test` |
 | `MONGO_URI` | **yes** | MongoDB connection string |
-| `JWT_SECRET` | **yes** | Secret used to sign tokens. At least 16 characters; in production at least 32 and not the example value |
-| `JWT_EXPIRES_IN` | no (7d) | Token lifetime |
-| `CLIENT_URL` | no | Allowed CORS origin(s), separated by commas |
-| `AUTH_RATE_LIMIT_MAX` | no (20) | Login/register attempts allowed per IP every 15 minutes |
-| `SEED_ADMIN_*` | no | Admin account created by `npm run seed` |
+| `JWT_SECRET` | **yes** | Token signing secret; at least 16 characters (32+ in production) |
 
-Generate a strong secret:
+`PORT` defaults to `3000`, `NODE_ENV` to `development`, and `JWT_EXPIRES_IN` to `7d`. The optional `CLIENT_URL` setting is only needed for a separate cross-origin frontend. For an Atlas DNS SRV issue, `USE_PUBLIC_DNS=true` remains an opt-in troubleshooting override; it is not needed in a normal `.env`.
 
-```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+Generate a strong secret locally:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ```
 
-`config/env.js` checks these values at startup. If anything is missing or invalid, the server prints what is wrong and exits.
+Paste the generated value directly into `.env`; do not share or commit it. The environment validator checks required values at startup. The frontend uses `/api` by default; Vite proxies local API calls to port 3000, so no frontend environment file is required.
 
-`frontend/.env`:
+## 7. Running the application
 
-```env
-VITE_API_URL=http://localhost:5000/api
+Build and run the complete application from the repository root:
+
+```powershell
+npm run build
+npx nodemon server.js
 ```
 
-## 7. MongoDB configuration
+The backend API and built React frontend are served together at `http://localhost:3000`. If `npx nodemon server.js` is run from `backend/`, that entry point warns and delegates to the root server; run from the repository root for clarity. `npm start` starts the same server without nodemon.
+
+The root `npm run seed` command idempotently adds demo categories and 16 vehicles without changing existing records or deleting user/booking data. Seeding is opt-in; the server never seeds on startup. It does not create an administrator unless a valid `SEED_ADMIN_PASSWORD` is supplied in the process environment; no default admin password is embedded.
+
+The frontend can also be run separately during UI development:
+
+```powershell
+npm run dev --workspace=frontend
+```
+
+## 8. MongoDB configuration
 
 ### Option A: standalone MongoDB (simplest)
 
@@ -255,42 +248,7 @@ MONGO_URI=mongodb://127.0.0.1:27017/vehicle_rental?replicaSet=rs0
 MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/vehicle_rental?retryWrites=true&w=majority
 ```
 
-## 8. Running the backend
-
-```bash
-cd backend
-npm run seed      # creates the admin, 6 categories and 8 sample vehicles (safe to re-run)
-npm run dev       # development with auto-restart (nodemon)
-# or
-npm start         # plain node
-```
-
-The API runs at `http://localhost:5000/api`. Check that it is up:
-
-```bash
-curl http://localhost:5000/api/health
-```
-
-Other scripts:
-
-| Command | What it does |
-|---|---|
-| `npm run seed` | Inserts only what is missing (admin, categories, vehicles) |
-| `npm run seed:reset` | **Deletes all data**, then seeds again |
-| `npm test` | Runs the automated API tests on a temporary in-memory MongoDB |
-
-**Default admin:** `admin@rental.com` / `Admin@123`. You can change these with `SEED_ADMIN_*` before seeding. Change the password after your first login.
-
-## 9. Running the frontend
-
-```bash
-cd frontend
-npm run dev       # http://localhost:5173
-npm run build     # production build in frontend/dist
-npm run preview   # serve the production build
-```
-
-Start the backend first. Log in as the admin to reach `/admin`, or register a new customer account.
+## 9. Frontend routes
 
 Frontend routes:
 
@@ -314,7 +272,7 @@ All models have `createdAt` and `updatedAt` timestamps.
 
 **Category**: `name` (unique, case-insensitive through a collation index), `description`.
 
-**Vehicle**: `name`, `brand`, `model`, `registrationNumber` (unique, stored in upper case), `category` (reference to Category), `description`, `image` (URL), `pricePerDay`, `fuelType` (`petrol` | `diesel` | `electric` | `hybrid`), `transmission` (`manual` | `automatic`), `seatingCapacity`, `year`, `status` (`available` | `rented` | `maintenance`). There are two hidden internal fields used for concurrency control: `bookingVersion` and `bookingLockUntil`. Indexes cover category, status + price, and the filter fields.
+**Vehicle**: `name`, `brand`, `model`, `registrationNumber` (unique, stored in upper case), `category` (reference to Category), `description`, `image` (URL or local SVG asset), `location`, `features`, `pricePerDay`, `fuelType` (`petrol` | `diesel` | `electric` | `hybrid`), `transmission` (`manual` | `automatic`), `seatingCapacity`, `year`, `status` (`available` | `rented` | `maintenance`). There are two hidden internal fields used for concurrency control: `bookingVersion` and `bookingLockUntil`. Indexes cover category, status + price, and the filter fields.
 
 **Booking**: `user` (reference to User), `vehicle` (reference to Vehicle), `startDate`, `endDate`, `totalDays`, `pricePerDay` (a **copy** of the price at booking time), `totalPrice`, `status` (`pending` | `confirmed` | `active` | `completed` | `cancelled`), `pickupLocation`, `returnLocation`, `note`, `cancelledAt`, `cancellationReason`. The compound index `{ vehicle, status, startDate, endDate }` supports the overlap query.
 
@@ -418,7 +376,7 @@ pending ──► confirmed ──► active ──► completed
 
 ## 13. API reference
 
-Base URL: `http://localhost:5000/api`
+Base URL: `http://localhost:3000/api`
 
 **Response format**
 
@@ -445,12 +403,14 @@ Base URL: `http://localhost:5000/api`
 | Method | Endpoint | Access | Notes |
 |---|---|---|---|
 | GET | `/vehicles` | public | Query: `search`, `category`, `fuelType`, `transmission`, `status`, `minPrice`, `maxPrice`, `seatingCapacity` (exact), `minSeats`, `available=true`, `startDate`+`endDate`, `page`, `limit` (max 100), `sort` (`pricePerDay`, `-pricePerDay`, `name`, `brand`, `year`, `seatingCapacity`, `createdAt`; comma-separated) |
+| GET | `/vehicles/stats` | public | Live totals, available count, category count, and starting daily rate |
 | GET | `/vehicles/:id` | public | Includes `bookedRanges` (dates only) |
-| POST | `/vehicles` | admin | `name, brand, model, registrationNumber, category, pricePerDay, fuelType, transmission, seatingCapacity, year, description?, image?, status?` |
+| GET | `/vehicles/:id/availability` | public | `startDate`, `endDate` → date availability and server-calculated quote |
+| POST | `/vehicles` | admin | `name, brand, model, registrationNumber, category, pricePerDay, fuelType, transmission, seatingCapacity, year, description?, image?, location?, features?, status?` |
 | PUT | `/vehicles/:id` | admin | any of the fields above |
 | DELETE | `/vehicles/:id` | admin | 409 if it has active/upcoming bookings |
 
-`available=true` returns vehicles whose status is `available`. `startDate` and `endDate` hide vehicles with an overlapping booking and vehicles under maintenance.
+`available=true` returns vehicles whose status is `available`. `startDate` and `endDate` hide vehicles with an overlapping booking and vehicles under maintenance. Sort aliases `price_asc`, `price_desc`, and `newest` are also supported.
 
 Example: `GET /vehicles?search=toyota&fuelType=hybrid&minPrice=50&maxPrice=100&startDate=2025-03-10&endDate=2025-03-13&sort=pricePerDay&page=1&limit=10`
 
@@ -543,27 +503,27 @@ Returns `vehicles { total, available, rented, maintenance }`, `customers { total
 
 ### Health
 
-`GET /health` (public): API status and database connection state.
+`GET /api/health` (public): API status and database connection state.
 
 ## 14. Postman collection
 
-File: `postman/Vehicle_Rental_Management_API.postman_collection.json`
+Files: `postman/Vehicle_Rental_Management_API.postman_collection.json` and `postman/local.postman_environment.json`
 
-**Import:** Postman → **Import** → choose the file (or drag it in). The collection **Vehicle Rental Management API** appears with these folders: Authentication, Categories, Vehicles, Customers, Bookings, Payments, Dashboard.
+**Import:** Postman → **Import** → choose both files and select the `local` environment.
 
 **Collection variables** (Collection → *Variables* tab):
 
 | Variable | Default | Set by |
 |---|---|---|
-| `baseUrl` | `http://localhost:5000/api` | you |
-| `adminEmail` / `adminPassword` | `admin@rental.com` / `Admin@123` | you (must match the seeded admin) |
+| `baseUrl` | `http://localhost:3000` | local environment |
+| `adminEmail` / `adminPassword` | empty | set to the administrator credentials you provisioned; no defaults are included |
 | `token`, `adminToken`, `customerToken`, `otherCustomerToken` | empty | login/register test scripts |
 | `customerId`, `categoryId`, `vehicleId`, `bookingId`, `secondBookingId`, `paymentId` | empty | test scripts |
 | `bookingStartDate`, `overlapStartDate`, ... | computed | collection pre-request script (dates relative to today) |
 
-**Run order:** the folders are already in the right order. Start the backend, run `npm run seed`, then either:
+**Run order:** the folders are already in the right order. Start the unified server from the repository root, then run `npm run seed` if you need demo inventory. To provision an administrator through the seed script, provide a unique `SEED_ADMIN_PASSWORD` (12+ characters) as a temporary process environment variable; optional `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME` values are also supported. No administrator password is stored in the templates.
 - Postman: **Run collection** (Collection Runner) → Run, or
-- CLI: `npx newman run postman/Vehicle_Rental_Management_API.postman_collection.json`
+- CLI: `npx newman run postman/Vehicle_Rental_Management_API.postman_collection.json -e postman/local.postman_environment.json`
 
 Each request has a description, its authorization requirement (Bearer token via `{{adminToken}}` / `{{customerToken}}`), an example body and a saved **example response**. Test scripts check:
 - status codes and the `success` field on every request
@@ -582,12 +542,11 @@ See **[TEST_PLAN.md](TEST_PLAN.md)** for the full test plan.
 
 **Automated backend tests**
 
-```bash
-cd backend
+```powershell
 npm test
 ```
 
-These start a temporary **in-memory MongoDB** (`mongodb-memory-server`; the binary is downloaded on the first run, about 100 MB). Your real database is never touched. There are two suites:
+These start a temporary **in-memory MongoDB** (`mongodb-memory-server`; its MongoDB binary is downloaded on the first run and can take time). Your real database is never touched. There are two suites:
 - `tests/api.test.js`: the full workflow on a **replica set** (transaction path)
 - `tests/concurrency-standalone.test.js`: double-booking protection on a **standalone** server (lock fallback path)
 
@@ -606,7 +565,7 @@ These start a temporary **in-memory MongoDB** (`mongodb-memory-server`; the bina
 | Secure HTTP headers | `helmet` |
 | CORS limited to `CLIENT_URL` | `app.js` |
 | Rate limiting (auth: 20 / 15 min per IP; API: 1000 / 15 min) | `middleware/rateLimiter.js` |
-| Body size limit (100 kb) | `app.js` |
+| Body size limit (1 MB) | `app.js` |
 | Environment validation at startup | `config/env.js` |
 | Central error handling (no stack traces in production) | `middleware/errorMiddleware.js` |
 | Server-side prices, statuses and user ids (client values ignored) | booking/payment controllers |
@@ -616,11 +575,15 @@ These start a temporary **in-memory MongoDB** (`mongodb-memory-server`; the bina
 
 | Problem | Fix |
 |---|---|
-| `Invalid environment configuration` | Create `backend/.env` from `.env.example` and set `MONGO_URI` and `JWT_SECRET` |
+| `Invalid environment configuration` | Copy root `.env.example` to root `.env` and set `MONGO_URI` and a generated `JWT_SECRET`; `backend/.env` is only a fallback |
 | `Could not connect to MongoDB` | Start MongoDB and check `MONGO_URI`. When using `?replicaSet=rs0`, make sure you ran `rs.initiate()` |
 | Connection hangs with `replicaSet=rs0` | The replica set host must be reachable as written in `rs.initiate` (use `127.0.0.1:27017`) |
-| Frontend shows "Cannot reach the server" | Start the backend and check `VITE_API_URL` in `frontend/.env` (restart `npm run dev` after editing it) |
-| CORS error in the browser | Add the frontend origin to `CLIENT_URL` in `backend/.env` |
-| `429 Too many requests` on login | Wait 15 minutes or raise `AUTH_RATE_LIMIT_MAX` during development |
-| Postman "Login (Admin)" returns 401 | Run `npm run seed`, and check `adminEmail`/`adminPassword` in the collection variables |
+| Frontend shows "Cannot reach the server" | Start the unified server; for separate Vite development, start it alongside Vite so `/api` is proxied to port 3000 |
+| CORS error in the browser | Add the frontend origin to `CLIENT_URL` in the active `.env` |
+| Started `npx nodemon server.js` in `backend/` | Run it from the repository root to clearly start the unified API + built frontend server on port 3000 |
+| Atlas IP/network timeout | Atlas → Network Access → IP Access List → **Add Current IP Address**; verify the cluster is running and outbound port 27017 is allowed (check firewall/VPN and Windows clock) |
+| Atlas `querySrv` DNS failure | Set `USE_PUBLIC_DNS=true` in the active `.env` to opt in to public resolvers, or use Atlas's standard `mongodb://` connection string |
+| Atlas authentication failure | Verify the Atlas Database Access user and URL-encode password characters such as `@`, `#`, `:`, `/`, `?`, and `%` |
+| `429 Too many requests` on login | Wait 15 minutes; the authentication limiter is fixed at 20 attempts per 15 minutes |
+| Postman "Login (Admin)" returns 401 | Provision an admin with a unique seed password and update the collection's local credentials |
 | Booking returns 400 for today's date in the evening | Dates are compared in UTC. Pick the next day |

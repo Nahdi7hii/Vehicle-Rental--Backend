@@ -9,10 +9,33 @@ const { toUtcDateOnly, todayUtc } = require('../utils/dates');
 const { BLOCKING_BOOKING_STATUSES } = require('../constants/enums');
 
 const EDITABLE_FIELDS = [
-  'name', 'brand', 'model', 'registrationNumber', 'category', 'description', 'image',
+  'name', 'brand', 'model', 'registrationNumber', 'category', 'description', 'image', 'location', 'features',
   'pricePerDay', 'fuelType', 'transmission', 'seatingCapacity', 'year', 'status',
 ];
 const SORTABLE_FIELDS = ['pricePerDay', 'name', 'brand', 'year', 'seatingCapacity', 'createdAt'];
+const SORT_ALIASES = {
+  price_asc: 'pricePerDay',
+  price_desc: '-pricePerDay',
+  newest: '-createdAt',
+};
+
+const getFleetStats = asyncHandler(async (req, res) => {
+  const [totalVehicles, availableVehicles, categories, lowestPrice] = await Promise.all([
+    Vehicle.countDocuments(),
+    Vehicle.countDocuments({ status: 'available' }),
+    Vehicle.distinct('category'),
+    Vehicle.aggregate([{ $group: { _id: null, price: { $min: '$pricePerDay' } } }]),
+  ]);
+  sendSuccess(res, {
+    message: 'Fleet statistics fetched successfully',
+    data: {
+      totalVehicles,
+      availableVehicles,
+      categoryCount: categories.filter(Boolean).length,
+      startingPricePerDay: lowestPrice[0]?.price ?? null,
+    },
+  });
+});
 
 function pick(source, fields) {
   return fields.reduce((acc, field) => {
@@ -92,7 +115,7 @@ const getVehicles = asyncHandler(async (req, res) => {
   }
 
   const { page, limit, skip } = getPagination(req.query, 12, 100);
-  const sort = getSort(req.query.sort, SORTABLE_FIELDS, { createdAt: -1 });
+  const sort = getSort(SORT_ALIASES[req.query.sort] || req.query.sort, SORTABLE_FIELDS, { createdAt: -1 });
 
   const [vehicles, total] = await Promise.all([
     Vehicle.find(filter).populate('category', 'name').sort(sort).skip(skip).limit(limit),
@@ -172,4 +195,4 @@ const deleteVehicle = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Vehicle deleted successfully', data: { _id: vehicle._id } });
 });
 
-module.exports = { createVehicle, getVehicles, getVehicleById, updateVehicle, deleteVehicle };
+module.exports = { createVehicle, getVehicles, getFleetStats, getVehicleById, updateVehicle, deleteVehicle };

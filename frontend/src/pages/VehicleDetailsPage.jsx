@@ -37,6 +37,7 @@ export default function VehicleDetailsPage() {
     ['Transmission', capitalize(vehicle.transmission)],
     ['Seats', vehicle.seatingCapacity],
     ['Registration', vehicle.registrationNumber],
+    ['Pickup location', vehicle.location || '-'],
   ];
 
   const handleBook = () => {
@@ -61,6 +62,14 @@ export default function VehicleDetailsPage() {
         </div>
 
         {vehicle.description && <p className="text-slate-600">{vehicle.description}</p>}
+        {vehicle.features?.length > 0 && (
+          <div>
+            <h2 className="mb-2 font-semibold">Included features</h2>
+            <ul className="flex flex-wrap gap-2">
+              {vehicle.features.map((feature) => <li key={feature} className="list-none rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm text-slate-700">{feature}</li>)}
+            </ul>
+          </div>
+        )}
 
         <dl className="card grid grid-cols-2 gap-x-4 gap-y-3 p-4 text-sm">
           {specs.map(([label, value]) => (

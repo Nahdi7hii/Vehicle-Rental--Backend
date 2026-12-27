@@ -12,13 +12,14 @@ This plan covers the most important backend behaviour. Each scenario is checked 
 # Automated tests (no MongoDB install needed)
 cd backend && npm test
 
-# Manual / Postman testing
-cd backend && npm run seed:reset && npm run dev     # terminal 1
-cd frontend && npm run dev                          # terminal 2
-npx newman run postman/Vehicle_Rental_Management_API.postman_collection.json   # optional, from project root
+# Manual / Postman testing (unified server; run from repository root)
+npm run seed       # optional, non-destructive demo fleet
+npx nodemon server.js
+# In a second terminal:
+npx newman run postman/Vehicle_Rental_Management_API.postman_collection.json -e postman/local.postman_environment.json
 ```
 
-Seeded admin: `admin@rental.com` / `Admin@123`.
+The seed script does not use a built-in administrator password. To create an admin, set a unique `SEED_ADMIN_PASSWORD` of at least 12 characters for the seed process and optionally set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`. Otherwise, use an administrator account provisioned through your normal account-management process.
 
 ## 2. Test scenarios
 
