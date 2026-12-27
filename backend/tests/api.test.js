@@ -119,6 +119,20 @@ describe('Vehicle Rental API (replica set, transactions)', () => {
     assert.equal(search.body.data.length, 1);
     const none = await api().get('/api/vehicles?transmission=manual');
     assert.equal(none.body.data.length, 0);
+    const ascending = await api().get('/api/vehicles?sort=price_asc');
+    assert.equal(ascending.status, 200);
+    assert.equal(ascending.body.data[0]._id, vehicleId);
+    const newest = await api().get('/api/vehicles?sort=newest');
+    assert.equal(newest.status, 200);
+
+    const stats = await api().get('/api/vehicles/stats');
+    assert.equal(stats.status, 200);
+    assert.deepEqual(stats.body.data, {
+      totalVehicles: 1,
+      availableVehicles: 1,
+      categoryCount: 1,
+      startingPricePerDay: 80,
+    });
   });
 
   it('creates a booking with the server-side price', async () => {
@@ -170,6 +184,13 @@ describe('Vehicle Rental API (replica set, transactions)', () => {
       .set(auth(customer.token));
     assert.equal(free.body.data.available, true);
     assert.equal(free.body.data.totalPrice, 160);
+
+    const publicCheck = await api().get(`/api/vehicles/${vehicleId}/availability?startDate=${isoDate(30)}&endDate=${isoDate(32)}`);
+    assert.equal(publicCheck.status, 200);
+    assert.equal(publicCheck.body.data.available, true);
+    assert.equal(publicCheck.body.data.totalPrice, 160);
+    const invalidId = await api().get(`/api/vehicles/not-an-id/availability?startDate=${isoDate(30)}&endDate=${isoDate(32)}`);
+    assert.equal(invalidId.status, 400);
   });
 
   it('hides booked vehicles when filtering by dates', async () => {

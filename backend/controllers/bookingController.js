@@ -85,7 +85,8 @@ const createBooking = asyncHandler(async (req, res) => {
 
 // @route  GET /api/bookings/check-availability?vehicleId=&startDate=&endDate=   (logged in)
 const checkAvailability = asyncHandler(async (req, res) => {
-  const { vehicleId, startDate, endDate } = req.query;
+  const vehicleId = req.params.id || req.query.vehicleId;
+  const { startDate, endDate } = req.query;
   const { start, end } = validateRentalDates(startDate, endDate);
 
   const vehicle = await Vehicle.findById(vehicleId);

@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { bookingApi, vehicleApi } from '../api/services';
 import Spinner from '../components/Spinner';
 import VehicleImage from '../components/VehicleImage';
+import EmptyState from '../components/EmptyState';
 import { Input, TextArea } from '../components/FormField';
 import { daysBetween, formatCurrency, formatDate, getErrorMessage, isoDate } from '../utils/format';
 
@@ -11,6 +12,7 @@ export default function BookingFormPage() {
   const { vehicleId } = useParams();
   const navigate = useNavigate();
   const [vehicle, setVehicle] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({
     startDate: isoDate(1), endDate: isoDate(3), pickupLocation: '', returnLocation: '', note: '',
@@ -25,8 +27,7 @@ export default function BookingFormPage() {
       .get(vehicleId)
       .then((res) => setVehicle(res.data))
       .catch((error) => {
-        toast.error(getErrorMessage(error));
-        navigate('/');
+        setLoadError(getErrorMessage(error));
       })
       .finally(() => setLoading(false));
   }, [vehicleId, navigate]);
@@ -34,12 +35,13 @@ export default function BookingFormPage() {
   // Live availability + server-calculated price whenever the dates change.
   useEffect(() => {
     setAvailability(null);
+    setChecking(false);
     if (!form.startDate || !form.endDate || form.startDate >= form.endDate) return undefined;
     let ignore = false;
     setChecking(true);
     const timer = setTimeout(() => {
-      bookingApi
-        .checkAvailability({ vehicleId, startDate: form.startDate, endDate: form.endDate })
+      vehicleApi
+        .availability(vehicleId, { startDate: form.startDate, endDate: form.endDate })
         .then((res) => !ignore && setAvailability({ ...res.data, message: res.message }))
         .catch((error) => !ignore && setAvailability({ available: false, message: getErrorMessage(error) }))
         .finally(() => !ignore && setChecking(false));
@@ -47,7 +49,7 @@ export default function BookingFormPage() {
     return () => { ignore = true; clearTimeout(timer); };
   }, [form.startDate, form.endDate, vehicleId]);
 
-  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  const set = (field) => (e) => setForm((current) => ({ ...current, [field]: e.target.value }));
 
   const validate = () => {
     const next = {};
@@ -77,6 +79,12 @@ export default function BookingFormPage() {
   };
 
   if (loading) return <Spinner fullPage />;
+  if (loadError || !vehicle) {
+    return <EmptyState title="Vehicle unavailable">
+      <p className="mb-3">{loadError || 'The vehicle could not be loaded.'}</p>
+      <button type="button" className="btn-secondary" onClick={() => navigate('/')}>Back to vehicles</button>
+    </EmptyState>;
+  }
 
   const estimatedDays = daysBetween(form.startDate, form.endDate);
 
@@ -102,7 +110,7 @@ export default function BookingFormPage() {
           </p>
         )}
 
-        <button type="submit" className="btn-primary w-full" disabled={submitting || (availability && !availability.available)}>
+        <button type="submit" className="btn-primary w-full" disabled={submitting || checking || !availability?.available}>
           {submitting ? 'Booking...' : 'Confirm booking request'}
         </button>
       </form>
@@ -113,6 +121,10 @@ export default function BookingFormPage() {
           <h2 className="text-base font-semibold">{vehicle.name}</h2>
           <div className="flex justify-between"><span>Price per day</span><span>{formatCurrency(vehicle.pricePerDay)}</span></div>
           <div className="flex justify-between"><span>Days</span><span>{availability?.totalDays ?? (estimatedDays > 0 ? estimatedDays : '-')}</span></div>
+          <div className="flex justify-between text-slate-500">
+            <span>Calculation</span>
+            <span>{availability ? `${availability.totalDays} × ${formatCurrency(availability.pricePerDay)}` : 'Check dates for a quote'}</span>
+          </div>
           <div className="flex justify-between border-t pt-2 text-base font-bold">
             <span>Total</span>
             <span>{availability?.totalPrice !== undefined ? formatCurrency(availability.totalPrice) : '-'}</span>

@@ -21,6 +21,12 @@ const availabilityRules = [
   query('endDate').isISO8601({ strict: true }).withMessage('endDate must be a valid date (YYYY-MM-DD)'),
 ];
 
+const vehicleAvailabilityRules = [
+  mongoIdParam('id'),
+  query('startDate').isISO8601({ strict: true }).withMessage('startDate must be a valid date (YYYY-MM-DD)'),
+  query('endDate').isISO8601({ strict: true }).withMessage('endDate must be a valid date (YYYY-MM-DD)'),
+];
+
 const listBookingRules = [
   query('status').optional().isIn(BOOKING_STATUSES).withMessage('Invalid booking status'),
   query('vehicle').optional().isMongoId().withMessage('Invalid vehicle id'),
@@ -43,6 +49,7 @@ const updateBookingStatusRules = [
 module.exports = {
   createBookingRules,
   availabilityRules,
+  vehicleAvailabilityRules,
   listBookingRules,
   cancelBookingRules,
   updateBookingStatusRules,
