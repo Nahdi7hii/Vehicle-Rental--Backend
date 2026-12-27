@@ -13,7 +13,9 @@ export const authApi = {
 
 export const vehicleApi = {
   list: (params) => body(api.get('/vehicles', { params })),
+  stats: () => body(api.get('/vehicles/stats')),
   get: (id) => body(api.get(`/vehicles/${id}`)),
+  availability: (id, params) => body(api.get(`/vehicles/${id}/availability`, { params })),
   create: (payload) => body(api.post('/vehicles', payload)),
   update: (id, payload) => body(api.put(`/vehicles/${id}`, payload)),
   remove: (id) => body(api.delete(`/vehicles/${id}`)),

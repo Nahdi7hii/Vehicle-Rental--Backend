@@ -23,8 +23,20 @@ function vehicleBodyRules({ optional }) {
     field('seatingCapacity').isInt({ min: 1, max: 60 }).withMessage('Seating capacity must be between 1 and 60').toInt(),
     field('year').isInt({ min: 1980, max: maxYear }).withMessage(`Year must be between 1980 and ${maxYear}`).toInt(),
     body('description').optional().isString().trim().isLength({ max: 2000 }).withMessage('Description cannot exceed 2000 characters'),
-    body('image').optional({ values: 'falsy' }).isString().trim().isURL({ require_protocol: true })
-      .withMessage('Image must be a valid URL starting with http:// or https://'),
+    body('image').optional({ values: 'falsy' }).isString().trim().custom((value) => (
+      /^\/vehicles\/[a-z0-9-]+\.svg$/i.test(value)
+      || (() => {
+        try {
+          const url = new URL(value);
+          return ['http:', 'https:'].includes(url.protocol) && Boolean(url.hostname);
+        } catch {
+          return false;
+        }
+      })()
+    )).withMessage('Image must be an HTTP(S) URL or a local vehicle SVG path'),
+    body('location').optional().isString().trim().isLength({ max: 100 }).withMessage('Location cannot exceed 100 characters'),
+    body('features').optional().isArray({ max: 8 }).withMessage('Features must be an array of at most 8 items'),
+    body('features.*').isString().trim().isLength({ min: 1, max: 50 }).withMessage('Each feature must be 1-50 characters'),
     body('status').optional().isIn(VEHICLE_STATUSES).withMessage(`Status must be one of: ${VEHICLE_STATUSES.join(', ')}`),
   ];
 }

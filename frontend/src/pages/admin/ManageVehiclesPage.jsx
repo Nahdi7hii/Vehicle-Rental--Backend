@@ -12,7 +12,7 @@ import { Input, Select, TextArea } from '../../components/FormField';
 import { capitalize, formatCurrency, getErrorMessage } from '../../utils/format';
 
 const EMPTY_FORM = {
-  name: '', brand: '', model: '', registrationNumber: '', category: '', description: '', image: '',
+  name: '', brand: '', model: '', registrationNumber: '', category: '', description: '', image: '', location: '', features: '',
   pricePerDay: '', fuelType: 'petrol', transmission: 'automatic', seatingCapacity: 5, year: new Date().getFullYear(), status: 'available',
 };
 const option = (v) => ({ value: v, label: capitalize(v) });
@@ -70,6 +70,7 @@ export default function ManageVehiclesPage() {
     setForm({
       name: v.name, brand: v.brand, model: v.model, registrationNumber: v.registrationNumber,
       category: v.category?._id || '', description: v.description || '', image: v.image || '',
+      location: v.location || '', features: (v.features || []).join(', '),
       pricePerDay: v.pricePerDay, fuelType: v.fuelType, transmission: v.transmission,
       seatingCapacity: v.seatingCapacity, year: v.year, status: v.status,
     });
@@ -86,7 +87,10 @@ export default function ManageVehiclesPage() {
     if (!(Number(form.pricePerDay) >= 1)) next.pricePerDay = 'Must be at least 1';
     if (!(Number(form.seatingCapacity) >= 1)) next.seatingCapacity = 'Must be at least 1';
     if (!(Number(form.year) >= 1980)) next.year = 'Must be 1980 or later';
-    if (form.image && !/^https?:\/\//.test(form.image)) next.image = 'Must start with http:// or https://';
+    if (form.image && !(/^https?:\/\//.test(form.image) || /^\/vehicles\/[a-z0-9-]+\.svg$/i.test(form.image))) {
+      next.image = 'Use an HTTP(S) URL or a local /vehicles/*.svg asset';
+    }
+    if (form.features.split(',').filter((feature) => feature.trim()).length > 8) next.features = 'Use at most 8 comma-separated features';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -100,6 +104,7 @@ export default function ManageVehiclesPage() {
       pricePerDay: Number(form.pricePerDay),
       seatingCapacity: Number(form.seatingCapacity),
       year: Number(form.year),
+      features: form.features.split(',').map((feature) => feature.trim()).filter(Boolean),
     };
     // "rented" is controlled by bookings, so don't send it back unchanged.
     if (payload.status === 'rented') delete payload.status;
@@ -198,9 +203,13 @@ export default function ManageVehiclesPage() {
           <Input label="Seating capacity" name="seatingCapacity" type="number" min="1" max="60" value={form.seatingCapacity} onChange={set('seatingCapacity')} error={errors.seatingCapacity} />
           <Input label="Year" name="year" type="number" min="1980" value={form.year} onChange={set('year')} error={errors.year} />
           <Select label="Status" name="status" value={form.status} onChange={set('status')} options={statusOptions.map(option)} />
-          <Input label="Image URL (optional)" name="image" value={form.image} onChange={set('image')} error={errors.image} placeholder="https://..." />
+          <Input label="Image URL or local asset (optional)" name="image" value={form.image} onChange={set('image')} error={errors.image} placeholder="/vehicles/sedan.svg" />
+          <Input label="Pickup location" name="location" value={form.location} onChange={set('location')} />
           <div className="sm:col-span-2">
             <TextArea label="Description" name="description" value={form.description} onChange={set('description')} />
+          </div>
+          <div className="sm:col-span-2">
+            <TextArea label="Features (comma-separated, up to 8)" name="features" value={form.features} onChange={set('features')} error={errors.features} />
           </div>
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>

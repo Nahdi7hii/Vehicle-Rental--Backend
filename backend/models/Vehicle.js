@@ -28,6 +28,8 @@ const vehicleSchema = new mongoose.Schema(
     },
     description: { type: String, trim: true, maxlength: 2000, default: '' },
     image: { type: String, trim: true, maxlength: 500, default: '' },
+    location: { type: String, trim: true, maxlength: 100, default: '' },
+    features: { type: [{ type: String, trim: true, maxlength: 50 }], default: [] },
     pricePerDay: {
       type: Number,
       required: [true, 'Price per day is required'],

@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Vehicle Rental Management API",
-    "description": "Complete API for the Vehicle Rental Management System.\n\n**How to run:**\n1. Start MongoDB and the backend (`npm run seed` then `npm run dev` in `backend/`).\n2. Import this collection. Check the `baseUrl`, `adminEmail` and `adminPassword` collection variables.\n3. Run the folders in order (Collection Runner, or Newman). Each request stores the ids/tokens the next ones need.\n\nAll responses follow `{ success, message, data }` (plus `pagination` on lists). Errors are `{ success: false, message, errors? }`.",
+    "name": "Vehicle Rental API",
+    "description": "Complete API for the Vehicle Rental Management System.\n\n**How to run:**\n1. Start MongoDB, optionally run `npm run seed` from the repository root, and start the unified server from the repository root with `npx nodemon server.js`.\n2. Import this collection and the local environment. Set `adminEmail` and `adminPassword` to credentials for an administrator you provisioned; no default password is provided.\n3. Run the folders in order (Collection Runner, or Newman). Each request stores the ids/tokens the next ones need.\n\nAll responses follow `{ success, message, data }` (plus `pagination` on lists). Errors are `{ success: false, message, errors? }.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -42,7 +42,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3000/api"
+      "value": "http://localhost:3000"
     },
     {
       "key": "token",
@@ -62,11 +62,11 @@
     },
     {
       "key": "adminEmail",
-      "value": "admin@rental.com"
+      "value": ""
     },
     {
       "key": "adminPassword",
-      "value": "Admin@123"
+      "value": ""
     },
     {
       "key": "customerEmail",
@@ -147,7 +147,50 @@
   ],
   "item": [
     {
-      "name": "Authentication",
+      "name": "01 - Health & Static Check",
+      "item": [
+        {
+          "name": "Frontend root",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Frontend serves HTML', function () { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('content-type')).to.include('text/html'); });",
+                  "pm.test('Response time under 3 seconds', function () { pm.expect(pm.response.responseTime).to.be.below(3000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Health returns 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json(); pm.test('Health response includes database status', function () { pm.expect(json.success).to.eql(true); pm.expect(json.data.database).to.be.oneOf(['connected', 'disconnected']); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Auth & Authorization",
       "description": "Register, log in, current user and password change. Run **Login (Admin)** first - it requires the seeded admin (`npm run seed`).",
       "item": [
         {
@@ -168,7 +211,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "{{baseUrl}}/api/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -279,7 +322,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/register",
+              "raw": "{{baseUrl}}/api/auth/register",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -402,7 +445,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/register",
+              "raw": "{{baseUrl}}/api/auth/register",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -509,7 +552,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/register",
+              "raw": "{{baseUrl}}/api/auth/register",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -612,7 +655,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "{{baseUrl}}/api/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -720,7 +763,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "{{baseUrl}}/api/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -826,7 +869,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/me",
+              "raw": "{{baseUrl}}/api/auth/me",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -914,7 +957,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/me",
+              "raw": "{{baseUrl}}/api/auth/me",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1002,7 +1045,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/change-password",
+              "raw": "{{baseUrl}}/api/auth/change-password",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1100,7 +1143,7 @@
       ]
     },
     {
-      "name": "Categories",
+      "name": "03 - Categories CRUD",
       "description": "Read endpoints are public; create, update and delete require an admin.",
       "item": [
         {
@@ -1128,7 +1171,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/categories",
+              "raw": "{{baseUrl}}/api/categories",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1244,7 +1287,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/categories",
+              "raw": "{{baseUrl}}/api/categories",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1348,7 +1391,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/categories",
+              "raw": "{{baseUrl}}/api/categories",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1424,7 +1467,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1513,7 +1556,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1627,7 +1670,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/categories/{{tempCategoryId}}",
+              "raw": "{{baseUrl}}/api/categories/{{tempCategoryId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1719,7 +1762,7 @@
       ]
     },
     {
-      "name": "Vehicles",
+      "name": "04 - Vehicles CRUD & Filters",
       "description": "Browsing is public. Create, update and delete require an admin.\n\nQuery parameters for **GET /vehicles**: `search`, `category`, `fuelType`, `transmission`, `status`, `minPrice`, `maxPrice`, `seatingCapacity` (exact), `minSeats`, `available=true`, `startDate` + `endDate` (hides vehicles booked in that range), `page`, `limit`, `sort` (e.g. `pricePerDay`, `-pricePerDay`, `-year,name`).",
       "item": [
         {
@@ -1747,7 +1790,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles",
+              "raw": "{{baseUrl}}/api/vehicles",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1869,7 +1912,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles",
+              "raw": "{{baseUrl}}/api/vehicles",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1985,7 +2028,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles",
+              "raw": "{{baseUrl}}/api/vehicles",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2089,7 +2132,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles?page=1&limit=10&sort=-createdAt",
+              "raw": "{{baseUrl}}/api/vehicles?page=1&limit=10&sort=-createdAt",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2196,7 +2239,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles/{{vehicleId}}",
+              "raw": "{{baseUrl}}/api/vehicles/{{vehicleId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2261,6 +2304,73 @@
           ]
         },
         {
+          "name": "Check Public Vehicle Availability",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{vehicleId}}/availability?startDate={{availabilityStartDate}}&endDate={{availabilityEndDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{vehicleId}}",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "{{availabilityStartDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{availabilityEndDate}}"
+                }
+              ]
+            },
+            "description": "Public availability check with a server-calculated rental quote. Future dates are generated for each run."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const start = new Date(Date.now() + 2 * 86400000);",
+                  "const end = new Date(Date.now() + 4 * 86400000);",
+                  "pm.variables.set('availabilityStartDate', start.toISOString().slice(0, 10));",
+                  "pm.variables.set('availabilityEndDate', end.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Availability result includes a server quote', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.available).to.be.a('boolean');",
+                  "  pm.expect(data.totalDays).to.be.a('number');",
+                  "  pm.expect(data.totalPrice).to.eql(data.totalDays * data.pricePerDay);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Update Vehicle",
           "request": {
             "method": "PUT",
@@ -2285,7 +2395,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles/{{vehicleId}}",
+              "raw": "{{baseUrl}}/api/vehicles/{{vehicleId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2393,7 +2503,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles?search=corolla&fuelType=petrol&transmission=automatic&minPrice=10&maxPrice=200&minSeats=4&sort=pricePerDay",
+              "raw": "{{baseUrl}}/api/vehicles?search=corolla&fuelType=petrol&transmission=automatic&minPrice=10&maxPrice=200&minSeats=4&sort=pricePerDay",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2535,7 +2645,7 @@
               "type": "noauth"
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles?available=true&category={{categoryId}}",
+              "raw": "{{baseUrl}}/api/vehicles?available=true&category={{categoryId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2620,6 +2730,56 @@
           ]
         },
         {
+          "name": "Sort Vehicles - Price Ascending Alias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles?sort=price_asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "price_asc"
+                }
+              ]
+            },
+            "description": "Verifies the `price_asc` sorting alias. The endpoint remains valid for an empty inventory."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Vehicles are sorted by ascending daily price', function () {",
+                  "  const vehicles = pm.response.json().data;",
+                  "  pm.expect(vehicles).to.be.an('array');",
+                  "  for (let i = 1; i < vehicles.length; i += 1) {",
+                  "    pm.expect(vehicles[i - 1].pricePerDay).to.be.at.most(vehicles[i].pricePerDay);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Delete Vehicle",
           "request": {
             "method": "DELETE",
@@ -2640,7 +2800,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/vehicles/{{tempVehicleId}}",
+              "raw": "{{baseUrl}}/api/vehicles/{{tempVehicleId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2736,7 +2896,7 @@
       ]
     },
     {
-      "name": "Customers",
+      "name": "05 - Customers / Users",
       "description": "Admins can list, view, update and delete customers. A customer can view and update only their own profile and can never change their role.",
       "item": [
         {
@@ -2760,7 +2920,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/customers?page=1&limit=20&search=",
+              "raw": "{{baseUrl}}/api/customers?page=1&limit=20&search=",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2878,7 +3038,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/customers",
+              "raw": "{{baseUrl}}/api/customers",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2967,7 +3127,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3063,7 +3223,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "raw": "{{baseUrl}}/api/customers/{{customerId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3178,7 +3338,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/customers/{{tempCustomerId}}",
+              "raw": "{{baseUrl}}/api/customers/{{tempCustomerId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3270,7 +3430,7 @@
       ]
     },
     {
-      "name": "Bookings",
+      "name": "06 - Rentals / Bookings & Edge Cases",
       "description": "Booking rules:\n- Dates are calendar days (`YYYY-MM-DD`, UTC). `endDate` is the return day and is not charged.\n- `totalDays = endDate - startDate`, `totalPrice = totalDays x vehicle.pricePerDay` - computed on the server.\n- Overlap: `existing.startDate < requested.endDate AND existing.endDate > requested.startDate` against pending/confirmed/active bookings.\n- Workflow: pending -> confirmed -> active -> completed; pending/confirmed -> cancelled.\n\nDates used below are generated by the collection pre-request script.",
       "item": [
         {
@@ -3298,7 +3458,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings",
+              "raw": "{{baseUrl}}/api/bookings",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3422,7 +3582,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings",
+              "raw": "{{baseUrl}}/api/bookings",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3534,7 +3694,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings/check-availability?vehicleId={{vehicleId}}&startDate={{overlapStartDate}}&endDate={{overlapEndDate}}",
+              "raw": "{{baseUrl}}/api/bookings/check-availability?vehicleId={{vehicleId}}&startDate={{overlapStartDate}}&endDate={{overlapEndDate}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3658,7 +3818,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings",
+              "raw": "{{baseUrl}}/api/bookings",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3774,7 +3934,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings",
+              "raw": "{{baseUrl}}/api/bookings",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3889,7 +4049,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings",
+              "raw": "{{baseUrl}}/api/bookings",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4001,7 +4161,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings?page=1&limit=20",
+              "raw": "{{baseUrl}}/api/bookings?page=1&limit=20",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4111,7 +4271,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings",
+              "raw": "{{baseUrl}}/api/bookings",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4200,7 +4360,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4292,7 +4452,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4402,7 +4562,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings/my-bookings",
+              "raw": "{{baseUrl}}/api/bookings/my-bookings",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4498,7 +4658,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings/{{bookingId}}/status",
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}/status",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4618,7 +4778,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings/{{bookingId}}/status",
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}/status",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4737,7 +4897,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/bookings/{{secondBookingId}}/cancel",
+              "raw": "{{baseUrl}}/api/bookings/{{secondBookingId}}/cancel",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4835,7 +4995,7 @@
       ]
     },
     {
-      "name": "Payments",
+      "name": "07 - Payments",
       "description": "**Simulated payments only** - no real card or mobile-banking transaction is processed. A payment is created as `pending` with a generated `transactionId`; only an admin can mark it `paid`, `failed` or `refunded`. One payment per booking (duplicates return 409). The amount always equals the booking total.",
       "item": [
         {
@@ -4863,7 +5023,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/payments",
+              "raw": "{{baseUrl}}/api/payments",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4984,7 +5144,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/payments",
+              "raw": "{{baseUrl}}/api/payments",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5095,7 +5255,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/payments?page=1&limit=20",
+              "raw": "{{baseUrl}}/api/payments?page=1&limit=20",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5204,7 +5364,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/payments/{{paymentId}}",
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5295,7 +5455,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/payments/my-payments",
+              "raw": "{{baseUrl}}/api/payments/my-payments",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5391,7 +5551,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/payments/{{paymentId}}/status",
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/status",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5510,7 +5670,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/payments/{{paymentId}}/status",
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/status",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5634,7 +5794,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/payments/{{paymentId}}/status",
+              "raw": "{{baseUrl}}/api/payments/{{paymentId}}/status",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5731,7 +5891,7 @@
       ]
     },
     {
-      "name": "Dashboard",
+      "name": "08 - Dashboard",
       "description": "Admin-only statistics calculated from live MongoDB data.",
       "item": [
         {
@@ -5755,7 +5915,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/dashboard/stats",
+              "raw": "{{baseUrl}}/api/dashboard/stats",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5853,7 +6013,7 @@
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/dashboard/stats",
+              "raw": "{{baseUrl}}/api/dashboard/stats",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5920,6 +6080,57 @@
                 }
               ],
               "body": "{\n  \"success\": false,\n  \"message\": \"Access denied: requires role admin\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - Error Handling & Edge Cases",
+      "item": [
+        {
+          "name": "Unknown API route is JSON 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/does-not-exist"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown API route returns fixed JSON 404', function () { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('content-type')).to.include('application/json'); const body = pm.response.json(); pm.expect(body.success).to.eql(false); pm.expect(body.message).to.eql('Route not found'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON returns 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{invalid"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Malformed JSON returns 400 JSON', function () { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('content-type')).to.include('application/json'); pm.expect(pm.response.json().success).to.eql(false); });"
+                ]
+              }
             }
           ]
         }

@@ -2,7 +2,6 @@
 // connect the app to it, and provide small request utilities.
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_secret_value_for_automated_tests';
-process.env.AUTH_RATE_LIMIT_MAX = '10000';
 process.env.MONGO_URI = process.env.MONGO_URI || 'mongodb://placeholder';
 
 const { MongoMemoryServer, MongoMemoryReplSet } = require('mongodb-memory-server');
